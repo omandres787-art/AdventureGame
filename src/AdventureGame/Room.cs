@@ -9,6 +9,7 @@ public class Room
 
 	public string Name { get; }
 	public string Description { get; set; }
+
 	private readonly List<Item> _items = new List<Item>();
 
 	public IReadOnlyList<Item> Items => _items.AsReadOnly();
@@ -83,7 +84,7 @@ public class Room
 		}
 	}
 
-		public void PlaceItem(Item item)
+	public void PlaceItem(Item item)
 	{
 		ArgumentNullException.ThrowIfNull(item);
 
@@ -113,5 +114,4 @@ public class Room
 	{
 		return _items.Find(item => string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
 	}
-
 }
