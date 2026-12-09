@@ -1,117 +1,183 @@
-﻿namespace AdventureGame;
+﻿using static AdventureGame.Room;
 
-public class Room
+namespace AdventureGame;
+
+public class Program
 {
-	public const string NORTH = "NORTH";
-	public const string SOUTH = "SOUTH";
-	public const string EAST = "EAST";
-	public const string WEST = "WEST";
+	public const string QUIT = "QUIT";
+	public const string LOOK = "LOOK";
+	public const string GO = "GO";
+	public const string TAKE = "TAKE";
+	public const string DROP = "DROP";
+	public const string INVENTORY = "INVENTORY";
 
-	public string Name { get; }
-	public string Description { get; set; }
-
-	private readonly List<Item> _items = new List<Item>();
-
-	public IReadOnlyList<Item> Items => _items.AsReadOnly();
-
-	public Room? North { get; private set; }
-	public Room? South { get; private set; }
-	public Room? East { get; private set; }
-	public Room? West { get; private set; }
-
-	public Room(string name, string description)
+	public static void Main()
 	{
-		Name = name;
-		Description = description;
+		Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
+		Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
+		Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.");
+
+		entrance.Connect(EAST, gallery);
+		gallery.Connect(NORTH, archive);
+
+		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
+		Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
+		Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
+
+		gallery.PlaceItem(oldCoin);
+		gallery.PlaceItem(copperRing);
+		archive.PlaceItem(brassToken);
+
+		Player player = new Player(entrance);
+
+		Console.WriteLine("Adventure Game — Inventory Lab");
+		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
+
+		ShowRoom(player.CurrentRoom);
+
+		while (true)
+		{
+			Console.Write("> ");
+
+			string normalized = NormalizeInput(Console.ReadLine());
+
+			if (normalized.Length == 0)
+			{
+				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
+				continue;
+			}
+
+			string[] words = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+			string command = words[0];
+
+			if (command == QUIT)
+			{
+				if (words.Length != 1)
+				{
+					Console.WriteLine($"{QUIT} takes no arguments.");
+					continue;
+				}
+
+				Console.WriteLine("You leave the dungeon.");
+				break;
+			}
+
+			if (command == LOOK)
+			{
+				if (words.Length != 1)
+				{
+					Console.WriteLine($"{LOOK} takes no arguments.");
+					continue;
+				}
+
+				ShowRoom(player.CurrentRoom);
+				continue;
+			}
+
+			if (command == GO)
+			{
+				if (words.Length != 2)
+				{
+					Console.WriteLine($"Use {GO} followed by one direction: {NORTH}, {SOUTH}, {EAST}, or {WEST}.");
+					continue;
+				}
+
+				string direction = words[1];
+				bool moved = player.TryMove(direction, out string message);
+				Console.WriteLine(message);
+
+				if (moved)
+				{
+					ShowRoom(player.CurrentRoom);
+				}
+				else
+				{
+					Console.WriteLine($"You remain in {player.CurrentRoom.Name}.");
+				}
+
+				continue;
+			}
+
+			if (command == TAKE)
+			{
+				if (words.Length < 2)
+				{
+					Console.WriteLine($"Use {TAKE} followed by an item name.");
+					continue;
+				}
+
+				string itemName = string.Join(" ", words, 1, words.Length - 1);
+				player.TryTake(itemName, out string message);
+				Console.WriteLine(message);
+				continue;
+			}
+
+			if (command == DROP)
+			{
+				if (words.Length < 2)
+				{
+					Console.WriteLine($"Use {DROP} followed by an item name.");
+					continue;
+				}
+
+				string itemName = string.Join(" ", words, 1, words.Length - 1);
+				player.TryDrop(itemName, out string message);
+				Console.WriteLine(message);
+				continue;
+			}
+
+			if (command == INVENTORY)
+			{
+				if (words.Length != 1)
+				{
+					Console.WriteLine($"{INVENTORY} takes no arguments.");
+					continue;
+				}
+
+				ShowInventory(player);
+				continue;
+			}
+
+			Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
+		}
 	}
 
-	public Room? GetNeighbor(string direction)
+	public static string NormalizeInput(string? input)
 	{
-		return direction switch
-		{
-			NORTH => North,
-			SOUTH => South,
-			EAST => East,
-			WEST => West,
-			_ => null
-		};
+		return input?.Trim().ToUpperInvariant() ?? QUIT;
 	}
 
-	public static string GetReciprocalDirection(string direction)
+	public static void ShowRoom(Room room)
 	{
-		return direction switch
-		{
-			NORTH => SOUTH,
-			SOUTH => NORTH,
-			EAST => WEST,
-			WEST => EAST,
-			_ => throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction))
-		};
-	}
+		Console.WriteLine($"{room.Name}: {room.Description}");
+		Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
+		Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
+		Console.WriteLine($"   {EAST}: {room.East?.Name ?? "(none)"}");
+		Console.WriteLine($"   {WEST}: {room.West?.Name ?? "(none)"}");
 
-	public void Connect(string direction, Room room)
-	{
-		ArgumentNullException.ThrowIfNull(room, nameof(room));
-
-		if (ReferenceEquals(this, room))
+		if (room.Items.Count == 0)
 		{
-			throw new InvalidOperationException("A room cannot be its own neighbor.");
+			Console.WriteLine("  Items: (none)");
+			return;
 		}
 
-		string reciprocalDirection = GetReciprocalDirection(direction);
-
-		Room? thereFromHere = this.GetNeighbor(direction);
-		Room? hereFromThere = room.GetNeighbor(reciprocalDirection);
-
-		if (thereFromHere is not null || hereFromThere is not null)
-		{
-			throw new InvalidOperationException("One or both rooms have a preexisting connection.");
-		}
-
-		this.SetNeighbor(direction, room);
-		room.SetNeighbor(reciprocalDirection, this);
+		string itemList = string.Join(", ", room.Items.Select(item => item.Name));
+		Console.WriteLine($"  Items: {itemList}");
 	}
 
-	private void SetNeighbor(string direction, Room neighbor)
+	public static void ShowInventory(Player player)
 	{
-		switch (direction)
+		if (player.Inventory.Count == 0)
 		{
-			case NORTH: North = neighbor; break;
-			case SOUTH: South = neighbor; break;
-			case EAST: East = neighbor; break;
-			case WEST: West = neighbor; break;
-			default: throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction));
-		}
-	}
-
-	public void PlaceItem(Item item)
-	{
-		ArgumentNullException.ThrowIfNull(item);
-
-		if (_items.Exists(current => ReferenceEquals(current, item)))
-		{
-			throw new InvalidOperationException("This room already contains the item.");
+			Console.WriteLine("Inventory: (empty)");
+			return;
 		}
 
-		_items.Add(item);
-	}
+		Console.WriteLine("Inventory:");
 
-	public void RemoveItem(Item item)
-	{
-		ArgumentNullException.ThrowIfNull(item);
-
-		int itemIndex = _items.FindIndex(current => ReferenceEquals(current, item));
-
-		if (itemIndex < 0)
+		foreach (Item item in player.Inventory)
 		{
-			throw new InvalidOperationException("This room does not contain the item.");
+			Console.WriteLine($"  - {item.Name}: {item.Description}");
 		}
-
-		_items.RemoveAt(itemIndex);
-	}
-
-	public Item? FindItem(string itemName)
-	{
-		return _items.Find(item => string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
 	}
 }
