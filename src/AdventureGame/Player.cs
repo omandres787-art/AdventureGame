@@ -1,4 +1,4 @@
-using static AdventureGame.Room;
+﻿using static AdventureGame.Room;
 
 namespace AdventureGame;
 
@@ -6,6 +6,8 @@ public class Player : Actor
 {
 	public Room CurrentRoom { get; private set; }
 	public Room? PreviousRoom { get; private set; }
+	public Weapon? EquippedWeapon { get; private set; }
+	public int TotalAttackPower => AttackPower + (EquippedWeapon?.BonusDamage ?? 0);
 
 	private readonly List<Item> _inventory = new List<Item>();
 
@@ -15,6 +17,16 @@ public class Player : Actor
 		: base("Hero", maxHealth, attackPower)
 	{
 		CurrentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
+	}
+
+	public void Heal(int amount)
+	{
+		if (amount < 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(amount), "Heal amount cannot be negative.");
+		}
+
+		Health = Math.Min(MaxHealth, Health + amount);
 	}
 
 	public bool HasLitLamp()
@@ -178,6 +190,78 @@ public class Player : Actor
 		return lever.Pull(out message);
 	}
 
+	public bool TryEquip(string weaponName, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot equip items because you are dead.";
+			return false;
+		}
+
+		Item? carriedItem = _inventory.Find(item =>
+			string.Equals(item.Name, weaponName, StringComparison.OrdinalIgnoreCase));
+
+		if (carriedItem is null)
+		{
+			message = $"You are not carrying {weaponName}.";
+			return false;
+		}
+
+		if (carriedItem is not Weapon weapon)
+		{
+			message = $"The {carriedItem.Name} cannot be equipped as a weapon.";
+			return false;
+		}
+
+		EquippedWeapon = weapon;
+		message = $"You equip the {weapon.Name} (+{weapon.BonusDamage} attack).";
+		return true;
+	}
+
+	public bool TryUseItem(string itemName, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot use items because you are dead.";
+			return false;
+		}
+
+		int matchIndex = _inventory.FindIndex(item =>
+			string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+
+		if (matchIndex < 0)
+		{
+			message = $"You are not carrying {itemName}.";
+			return false;
+		}
+
+		Item item = _inventory[matchIndex];
+
+		if (item is Potion potion)
+		{
+			if (Health >= MaxHealth)
+			{
+				message = $"You are already at full health ({Health}/{MaxHealth} HP).";
+				return false;
+			}
+
+			int previousHealth = Health;
+			Heal(potion.HealAmount);
+			int restored = Health - previousHealth;
+			_inventory.RemoveAt(matchIndex);
+			message = $"You drink the {potion.Name} and recover {restored} HP ({Health}/{MaxHealth} HP).";
+			return true;
+		}
+
+		if (item is Lamp)
+		{
+			return TryTurnOnLamp(itemName, out message);
+		}
+
+		message = $"You cannot use the {item.Name} directly.";
+		return false;
+	}
+
 	public bool TryAttack(string enemyName, out string message)
 	{
 		if (!IsAlive)
@@ -200,11 +284,12 @@ public class Player : Actor
 			return false;
 		}
 
-		enemy.TakeDamage(AttackPower);
+		int damage = TotalAttackPower;
+		enemy.TakeDamage(damage);
 
 		if (!enemy.IsAlive)
 		{
-			message = $"You strike the {enemy.Name} for {AttackPower} damage and defeat it!";
+			message = $"You strike the {enemy.Name} for {damage} damage and defeat it!";
 			return true;
 		}
 
@@ -212,11 +297,11 @@ public class Player : Actor
 
 		if (!IsAlive)
 		{
-			message = $"You strike the {enemy.Name} for {AttackPower} damage ({enemy.Health}/{enemy.MaxHealth} HP left). The {enemy.Name} counterattacks for {enemy.AttackPower} damage. You have been slain! Game over.";
+			message = $"You strike the {enemy.Name} for {damage} damage ({enemy.Health}/{enemy.MaxHealth} HP left). The {enemy.Name} counterattacks for {enemy.AttackPower} damage. You have been slain! Game over.";
 			return true;
 		}
 
-		message = $"You strike the {enemy.Name} for {AttackPower} damage ({enemy.Health}/{enemy.MaxHealth} HP left). The {enemy.Name} counterattacks for {enemy.AttackPower} damage ({Health}/{MaxHealth} HP left).";
+		message = $"You strike the {enemy.Name} for {damage} damage ({enemy.Health}/{enemy.MaxHealth} HP left). The {enemy.Name} counterattacks for {enemy.AttackPower} damage ({Health}/{MaxHealth} HP left).";
 		return true;
 	}
 
@@ -266,6 +351,12 @@ public class Player : Actor
 		}
 
 		Item item = _inventory[matchIndex];
+
+		if (ReferenceEquals(EquippedWeapon, item))
+		{
+			EquippedWeapon = null;
+		}
+
 		CurrentRoom.PlaceItem(item);
 		_inventory.RemoveAt(matchIndex);
 		message = $"You drop the {item.Name}.";
@@ -292,7 +383,7 @@ public class Player : Actor
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot use items because you have been eaten by a grue.";
+			message = "You cannot use items because you are dead.";
 			return false;
 		}
 
@@ -340,14 +431,13 @@ public class Player : Actor
 				message = string.Empty;
 				return true;
 			}
+            lamp = null;
+            message = $"The {roomItem.Name} cannot be turned on or off.";
+            return false;
+        }
 
-			lamp = null;
-			message = $"The {roomItem.Name} cannot be turned on or off.";
-			return false;
-		}
-
-		lamp = null;
-		message = $"There is no {itemName} here or in your inventory.";
-		return false;
-	}
+        lamp = null;
+        message = $"There is no {itemName} here or in your inventory.";
+        return false;
+    }
 }
