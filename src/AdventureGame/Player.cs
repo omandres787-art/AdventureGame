@@ -71,10 +71,86 @@ public class Player
 			return false;
 		}
 
+		Door? door = CurrentRoom.GetDoor(direction);
+
+		if (door is not null && door.IsLocked)
+		{
+			message = $"The {door.Name} to the {direction} is locked.";
+			return false;
+		}
+
 		PreviousRoom = CurrentRoom;
 		CurrentRoom = destination;
 		message = $"You move {direction} to {CurrentRoom.Name}.";
 		return true;
+	}
+
+	public bool TryUnlockDoor(string direction, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot unlock doors because you have been eaten by a grue.";
+			return false;
+		}
+
+		if (direction != NORTH && direction != SOUTH && direction != EAST && direction != WEST)
+		{
+			message = $"Unknown direction {direction}. Choose {NORTH}, {SOUTH}, {EAST}, or {WEST}.";
+			return false;
+		}
+
+		if (!CurrentRoom.IsLitFor(this))
+		{
+			message = "It is pitch dark. You cannot see a lock to unlock.";
+			return false;
+		}
+
+		Room? destination = CurrentRoom.GetNeighbor(direction);
+
+		if (destination is null)
+		{
+			message = $"There is no exit {direction} from {CurrentRoom.Name}.";
+			return false;
+		}
+
+		Door? door = CurrentRoom.GetDoor(direction);
+
+		if (door is null)
+		{
+			message = $"There is no door to the {direction}.";
+			return false;
+		}
+
+		if (!door.IsLocked)
+		{
+			message = $"The {door.Name} is already unlocked.";
+			return false;
+		}
+
+		Key? matchingKey = null;
+
+		foreach (Item item in _inventory)
+		{
+			if (item is Key key)
+			{
+				if (string.Equals(key.KeyId, door.RequiredKeyId, StringComparison.OrdinalIgnoreCase))
+				{
+					matchingKey = key;
+					break;
+				}
+			}
+		}
+
+		if (matchingKey is null)
+		{
+			bool hasAnyKey = _inventory.Exists(item => item is Key);
+			message = hasAnyKey
+				? $"None of your keys fit the {door.Name}."
+				: $"You do not have a key for the {door.Name}.";
+			return false;
+		}
+
+		return door.TryUnlock(matchingKey, out message);
 	}
 
 	public bool TryTake(string itemName, out string message)

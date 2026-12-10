@@ -12,6 +12,7 @@ public class Program
 	public const string INVENTORY = "INVENTORY";
 	public const string TURN_ON = "TURN_ON";
 	public const string TURN_OFF = "TURN_OFF";
+	public const string UNLOCK = "UNLOCK";
 
 	public static IReadOnlyList<ICommand> CreateCommands()
 	{
@@ -24,6 +25,7 @@ public class Program
 			new InventoryCommand(),
 			new TurnOnCommand(),
 			new TurnOffCommand(),
+			new UnlockCommand(),
 			new QuitCommand()
 		};
 	}
@@ -50,25 +52,31 @@ public class Program
 			"An archive whose shelves hold dust-covered chronicles.",
 			isDark: true,
 			hasGrue: true);
+		Room vault = new Room("Vault", "A stone vault housing an iron-bound reliquary.");
+
+		Door ironDoor = new Door("Iron Door", "VAULT-KEY");
 
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
+		archive.Connect(EAST, vault, ironDoor);
 
 		Lamp brassLamp = new Lamp("Brass Lamp", "A small brass oil lamp with a glass chimney.");
 		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
 		Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
+		Key ironKey = new Key("Iron Key", "A heavy iron key stamped with a vault crest.", "VAULT-KEY");
 		Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
 
 		entrance.PlaceItem(brassLamp);
 		gallery.PlaceItem(oldCoin);
 		gallery.PlaceItem(copperRing);
-		archive.PlaceItem(brassToken);
+		archive.PlaceItem(ironKey);
+		vault.PlaceItem(brassToken);
 
 		Player player = new Player(entrance);
 		IReadOnlyList<ICommand> commands = CreateCommands();
 
-		Console.WriteLine("Adventure Game — Lamp Lab");
-		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {QUIT}.");
+		Console.WriteLine("Adventure Game — Doors and Keys Lab");
+		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {QUIT}.");
 
 		ShowRoom(player);
 
@@ -80,7 +88,7 @@ public class Program
 
 			if (normalized.Length == 0)
 			{
-				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, or {QUIT}.");
+				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, or {QUIT}.");
 				continue;
 			}
 
@@ -89,7 +97,7 @@ public class Program
 
 			if (command is null)
 			{
-				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, or {QUIT}.");
+				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, or {QUIT}.");
 				continue;
 			}
 
@@ -123,10 +131,10 @@ public class Program
 		}
 
 		Console.WriteLine($"{room.Name}: {room.Description}");
-		Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
-		Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");
-		Console.WriteLine($"   {EAST}: {room.East?.Name ?? "(none)"}");
-		Console.WriteLine($"   {WEST}: {room.West?.Name ?? "(none)"}");
+		Console.WriteLine($"  {NORTH}: {FormatExit(room, NORTH)}");
+		Console.WriteLine($"  {SOUTH}: {FormatExit(room, SOUTH)}");
+		Console.WriteLine($"   {EAST}: {FormatExit(room, EAST)}");
+		Console.WriteLine($"   {WEST}: {FormatExit(room, WEST)}");
 
 		if (room.Items.Count == 0)
 		{
@@ -136,6 +144,26 @@ public class Program
 
 		string itemList = string.Join(", ", room.Items.Select(item => item.Name));
 		Console.WriteLine($"  Items: {itemList}");
+	}
+
+	private static string FormatExit(Room room, string direction)
+	{
+		Room? neighbor = room.GetNeighbor(direction);
+
+		if (neighbor is null)
+		{
+			return "(none)";
+		}
+
+		Door? door = room.GetDoor(direction);
+
+		if (door is null)
+		{
+			return neighbor.Name;
+		}
+
+		string doorState = door.IsLocked ? "locked" : "unlocked";
+		return $"{neighbor.Name} ({door.Name}, {doorState})";
 	}
 
 	public static void ShowInventory(Player player)

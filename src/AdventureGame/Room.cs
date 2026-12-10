@@ -13,6 +13,7 @@ public class Room
 	public bool HasGrue { get; set; }
 
 	private readonly List<Item> _items = new List<Item>();
+	private readonly Dictionary<string, Door> _doors = new Dictionary<string, Door>(StringComparer.Ordinal);
 
 	public IReadOnlyList<Item> Items => _items.AsReadOnly();
 
@@ -58,6 +59,11 @@ public class Room
 		};
 	}
 
+	public Door? GetDoor(string direction)
+	{
+		return _doors.TryGetValue(direction, out Door? door) ? door : null;
+	}
+
 	public static string GetReciprocalDirection(string direction)
 	{
 		return direction switch
@@ -70,7 +76,7 @@ public class Room
 		};
 	}
 
-	public void Connect(string direction, Room room)
+	public void Connect(string direction, Room room, Door? door = null)
 	{
 		ArgumentNullException.ThrowIfNull(room, nameof(room));
 
@@ -91,6 +97,12 @@ public class Room
 
 		this.SetNeighbor(direction, room);
 		room.SetNeighbor(reciprocalDirection, this);
+
+		if (door is not null)
+		{
+			this.SetDoor(direction, door);
+			room.SetDoor(reciprocalDirection, door);
+		}
 	}
 
 	private void SetNeighbor(string direction, Room neighbor)
@@ -103,6 +115,11 @@ public class Room
 			case WEST: West = neighbor; break;
 			default: throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction));
 		}
+	}
+
+	private void SetDoor(string direction, Door door)
+	{
+		_doors[direction] = door;
 	}
 
 	public void PlaceItem(Item item)
