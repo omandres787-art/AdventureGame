@@ -11,6 +11,32 @@ public class Program
 	public const string DROP = "DROP";
 	public const string INVENTORY = "INVENTORY";
 
+	public static IReadOnlyList<ICommand> CreateCommands()
+	{
+		return new ICommand[]
+		{
+			new GoCommand(),
+			new LookCommand(),
+			new TakeCommand(),
+			new DropCommand(),
+			new InventoryCommand(),
+			new QuitCommand()
+		};
+	}
+
+	public static ICommand? FindCommand(IReadOnlyList<ICommand> commands, string commandName)
+	{
+		foreach (ICommand command in commands)
+		{
+			if (command.Name == commandName)
+			{
+				return command;
+			}
+		}
+
+		return null;
+	}
+
 	public static void Main()
 	{
 		Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
@@ -33,8 +59,9 @@ public class Program
 		archive.PlaceItem(brassToken);
 
 		Player player = new Player(entrance);
+		IReadOnlyList<ICommand> commands = CreateCommands();
 
-		Console.WriteLine("Adventure Game — Darkness Lab");
+		Console.WriteLine("Adventure Game — Command Refactoring Lab");
 		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
 
 		ShowRoom(player.CurrentRoom);
@@ -52,103 +79,20 @@ public class Program
 			}
 
 			string[] words = normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-			string command = words[0];
+			ICommand? command = FindCommand(commands, words[0]);
 
-			if (command == QUIT)
+			if (command is null)
 			{
-				if (words.Length != 1)
-				{
-					Console.WriteLine($"{QUIT} takes no arguments.");
-					continue;
-				}
+				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
+				continue;
+			}
 
-				Console.WriteLine("You leave the dungeon.");
+			command.Execute(words, player, out bool shouldQuit);
+
+			if (shouldQuit)
+			{
 				break;
 			}
-
-			if (command == LOOK)
-			{
-				if (words.Length != 1)
-				{
-					Console.WriteLine($"{LOOK} takes no arguments.");
-					continue;
-				}
-
-				ShowRoom(player.CurrentRoom);
-				continue;
-			}
-
-			if (command == GO)
-			{
-				if (words.Length != 2)
-				{
-					Console.WriteLine($"Use {GO} followed by one direction: {NORTH}, {SOUTH}, {EAST}, or {WEST}.");
-					continue;
-				}
-
-				string direction = words[1];
-				bool moved = player.TryMove(direction, out string message);
-				Console.WriteLine(message);
-
-				if (moved)
-				{
-					ShowRoom(player.CurrentRoom);
-
-					if (player.CheckGrue(out string grueMessage))
-					{
-						Console.WriteLine(grueMessage);
-						break;
-					}
-				}
-				else
-				{
-					Console.WriteLine($"You remain in {player.CurrentRoom.Name}.");
-				}
-
-				continue;
-			}
-
-			if (command == TAKE)
-			{
-				if (words.Length < 2)
-				{
-					Console.WriteLine($"Use {TAKE} followed by an item name.");
-					continue;
-				}
-
-				string itemName = string.Join(" ", words, 1, words.Length - 1);
-				player.TryTake(itemName, out string message);
-				Console.WriteLine(message);
-				continue;
-			}
-
-			if (command == DROP)
-			{
-				if (words.Length < 2)
-				{
-					Console.WriteLine($"Use {DROP} followed by an item name.");
-					continue;
-				}
-
-				string itemName = string.Join(" ", words, 1, words.Length - 1);
-				player.TryDrop(itemName, out string message);
-				Console.WriteLine(message);
-				continue;
-			}
-
-			if (command == INVENTORY)
-			{
-				if (words.Length != 1)
-				{
-					Console.WriteLine($"{INVENTORY} takes no arguments.");
-					continue;
-				}
-
-				ShowInventory(player);
-				continue;
-			}
-
-			Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
 		}
 	}
 
