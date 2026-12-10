@@ -15,7 +15,11 @@ public class Program
 	{
 		Room entrance = new Room("Entrance", "A dry stone chamber with daylight spilling through the doorway.");
 		Room gallery = new Room("Gallery", "A long gallery lined with faded banners.");
-		Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.");
+		Room archive = new Room(
+			"Archive",
+			"An archive whose shelves hold dust-covered chronicles.",
+			isDark: true,
+			hasGrue: true);
 
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
@@ -30,7 +34,7 @@ public class Program
 
 		Player player = new Player(entrance);
 
-		Console.WriteLine("Adventure Game — Inventory Lab");
+		Console.WriteLine("Adventure Game — Darkness Lab");
 		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
 
 		ShowRoom(player.CurrentRoom);
@@ -89,6 +93,12 @@ public class Program
 				if (moved)
 				{
 					ShowRoom(player.CurrentRoom);
+
+					if (player.CheckGrue(out string grueMessage))
+					{
+						Console.WriteLine(grueMessage);
+						break;
+					}
 				}
 				else
 				{
@@ -149,6 +159,12 @@ public class Program
 
 	public static void ShowRoom(Room room)
 	{
+		if (room.IsDark)
+		{
+			Console.WriteLine($"{room.Name}: It is pitch dark. You are likely to be eaten by a grue.");
+			return;
+		}
+
 		Console.WriteLine($"{room.Name}: {room.Description}");
 		Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
 		Console.WriteLine($"  {SOUTH}: {room.South?.Name ?? "(none)"}");

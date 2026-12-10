@@ -5,6 +5,8 @@ namespace AdventureGame;
 public class Player
 {
 	public Room CurrentRoom { get; private set; }
+	public bool IsAlive { get; private set; } = true;
+	public Room? PreviousRoom { get; private set; }
 
 	private readonly List<Item> _inventory = new List<Item>();
 
@@ -15,8 +17,35 @@ public class Player
 		CurrentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
 	}
 
+	public bool CanRetreatInDarkness(Room destination)
+	{
+		return CurrentRoom.IsDark
+			&& PreviousRoom is not null
+			&& ReferenceEquals(destination, PreviousRoom)
+			&& !destination.IsDark;
+	}
+
+	public bool CheckGrue(out string message)
+	{
+		if (CurrentRoom.IsDark && CurrentRoom.HasGrue)
+		{
+			IsAlive = false;
+			message = "You have been eaten by a grue! Game over.";
+			return true;
+		}
+
+		message = string.Empty;
+		return false;
+	}
+
 	public bool TryMove(string direction, out string message)
 	{
+		if (!IsAlive)
+		{
+			message = "You cannot move because you have been eaten by a grue.";
+			return false;
+		}
+
 		if (direction != NORTH && direction != SOUTH && direction != EAST && direction != WEST)
 		{
 			message = $"Unknown direction {direction}. Choose {NORTH}, {SOUTH}, {EAST}, or {WEST}.";
@@ -31,6 +60,13 @@ public class Player
 			return false;
 		}
 
+		if (CurrentRoom.IsDark && !CanRetreatInDarkness(destination))
+		{
+			message = "It is pitch dark. You cannot find an exit in that direction.";
+			return false;
+		}
+
+		PreviousRoom = CurrentRoom;
 		CurrentRoom = destination;
 		message = $"You move {direction} to {CurrentRoom.Name}.";
 		return true;
@@ -38,6 +74,18 @@ public class Player
 
 	public bool TryTake(string itemName, out string message)
 	{
+		if (!IsAlive)
+		{
+			message = "You cannot take items because you have been eaten by a grue.";
+			return false;
+		}
+
+		if (CurrentRoom.IsDark)
+		{
+			message = "It is pitch dark. You cannot see anything to take.";
+			return false;
+		}
+
 		Item? item = CurrentRoom.FindItem(itemName);
 
 		if (item is null)
@@ -54,6 +102,12 @@ public class Player
 
 	public bool TryDrop(string itemName, out string message)
 	{
+		if (!IsAlive)
+		{
+			message = "You cannot drop items because you have been eaten by a grue.";
+			return false;
+		}
+
 		int matchIndex = _inventory.FindIndex(item =>
 			string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
 
