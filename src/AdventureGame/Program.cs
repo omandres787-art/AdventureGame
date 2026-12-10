@@ -13,6 +13,7 @@ public class Program
 	public const string TURN_ON = "TURN_ON";
 	public const string TURN_OFF = "TURN_OFF";
 	public const string UNLOCK = "UNLOCK";
+	public const string PULL = "PULL";
 
 	public static IReadOnlyList<ICommand> CreateCommands()
 	{
@@ -26,6 +27,7 @@ public class Program
 			new TurnOnCommand(),
 			new TurnOffCommand(),
 			new UnlockCommand(),
+			new PullCommand(),
 			new QuitCommand()
 		};
 	}
@@ -53,12 +55,22 @@ public class Program
 			isDark: true,
 			hasGrue: true);
 		Room vault = new Room("Vault", "A stone vault housing an iron-bound reliquary.");
+		Room armory = new Room("Armory", "A stone armory lined with empty weapon racks.");
 
 		Door ironDoor = new Door("Iron Door", "VAULT-KEY");
+		Door stoneGate = new Door("Stone Gate", "ARMORY-GATE");
 
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
 		archive.Connect(EAST, vault, ironDoor);
+		gallery.Connect(SOUTH, armory, stoneGate);
+
+		Lever rustyLever = new Lever(
+			"Rusty Lever",
+			"An iron lever protruding from the gallery wall.",
+			linkedDoor: stoneGate,
+			unlocksKeyId: "ARMORY-GATE");
+		gallery.AddLever(rustyLever);
 
 		Lamp brassLamp = new Lamp("Brass Lamp", "A small brass oil lamp with a glass chimney.");
 		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
@@ -75,8 +87,8 @@ public class Program
 		Player player = new Player(entrance);
 		IReadOnlyList<ICommand> commands = CreateCommands();
 
-		Console.WriteLine("Adventure Game — Doors and Keys Lab");
-		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {QUIT}.");
+		Console.WriteLine("Adventure Game — Puzzles Lab");
+		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {QUIT}.");
 
 		ShowRoom(player);
 
@@ -88,7 +100,7 @@ public class Program
 
 			if (normalized.Length == 0)
 			{
-				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, or {QUIT}.");
+				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, or {QUIT}.");
 				continue;
 			}
 
@@ -97,7 +109,7 @@ public class Program
 
 			if (command is null)
 			{
-				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, or {QUIT}.");
+				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, or {QUIT}.");
 				continue;
 			}
 
@@ -135,6 +147,13 @@ public class Program
 		Console.WriteLine($"  {SOUTH}: {FormatExit(room, SOUTH)}");
 		Console.WriteLine($"   {EAST}: {FormatExit(room, EAST)}");
 		Console.WriteLine($"   {WEST}: {FormatExit(room, WEST)}");
+
+		if (room.Levers.Count > 0)
+		{
+			string leverList = string.Join(", ", room.Levers.Select(lever =>
+				$"{lever.Name} ({(lever.IsPulled ? "pulled" : "unpulled")})"));
+			Console.WriteLine($"  Levers: {leverList}");
+		}
 
 		if (room.Items.Count == 0)
 		{

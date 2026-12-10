@@ -153,6 +153,31 @@ public class Player
 		return door.TryUnlock(matchingKey, out message);
 	}
 
+	public bool TryPullLever(string leverName, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot pull levers because you have been eaten by a grue.";
+			return false;
+		}
+
+		if (!CurrentRoom.IsLitFor(this))
+		{
+			message = "It is pitch dark. You cannot see any lever to pull.";
+			return false;
+		}
+
+		Lever? lever = CurrentRoom.FindLever(leverName);
+
+		if (lever is null)
+		{
+			message = $"There is no {leverName} in {CurrentRoom.Name}.";
+			return false;
+		}
+
+		return lever.Pull(out message);
+	}
+
 	public bool TryTake(string itemName, out string message)
 	{
 		if (!IsAlive)

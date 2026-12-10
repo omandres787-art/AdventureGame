@@ -14,8 +14,10 @@ public class Room
 
 	private readonly List<Item> _items = new List<Item>();
 	private readonly Dictionary<string, Door> _doors = new Dictionary<string, Door>(StringComparer.Ordinal);
+	private readonly List<Lever> _levers = new List<Lever>();
 
 	public IReadOnlyList<Item> Items => _items.AsReadOnly();
+	public IReadOnlyList<Lever> Levers => _levers.AsReadOnly();
 
 	public Room? North { get; private set; }
 	public Room? South { get; private set; }
@@ -151,5 +153,22 @@ public class Room
 	public Item? FindItem(string itemName)
 	{
 		return _items.Find(item => string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+	}
+
+	public void AddLever(Lever lever)
+	{
+		ArgumentNullException.ThrowIfNull(lever);
+
+		if (_levers.Exists(current => ReferenceEquals(current, lever)))
+		{
+			throw new InvalidOperationException("This room already contains the lever.");
+		}
+
+		_levers.Add(lever);
+	}
+
+	public Lever? FindLever(string leverName)
+	{
+		return _levers.Find(lever => string.Equals(lever.Name, leverName, StringComparison.OrdinalIgnoreCase));
 	}
 }
