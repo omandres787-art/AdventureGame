@@ -2,17 +2,17 @@ using static AdventureGame.Room;
 
 namespace AdventureGame;
 
-public class Player
+public class Player : Actor
 {
 	public Room CurrentRoom { get; private set; }
-	public bool IsAlive { get; private set; } = true;
 	public Room? PreviousRoom { get; private set; }
 
 	private readonly List<Item> _inventory = new List<Item>();
 
 	public IReadOnlyList<Item> Inventory => _inventory.AsReadOnly();
 
-	public Player(Room startingRoom)
+	public Player(Room startingRoom, int maxHealth = 20, int attackPower = 5)
+		: base("Hero", maxHealth, attackPower)
 	{
 		CurrentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
 	}
@@ -34,7 +34,7 @@ public class Player
 	{
 		if (!CurrentRoom.IsLitFor(this) && CurrentRoom.HasGrue)
 		{
-			IsAlive = false;
+			Health = 0;
 			message = "You have been eaten by a grue! Game over.";
 			return true;
 		}
@@ -47,7 +47,7 @@ public class Player
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot move because you have been eaten by a grue.";
+			message = "You cannot move because you are dead.";
 			return false;
 		}
 
@@ -89,7 +89,7 @@ public class Player
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot unlock doors because you have been eaten by a grue.";
+			message = "You cannot unlock doors because you are dead.";
 			return false;
 		}
 
@@ -157,7 +157,7 @@ public class Player
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot pull levers because you have been eaten by a grue.";
+			message = "You cannot pull levers because you are dead.";
 			return false;
 		}
 
@@ -178,11 +178,53 @@ public class Player
 		return lever.Pull(out message);
 	}
 
+	public bool TryAttack(string enemyName, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot attack because you are dead.";
+			return false;
+		}
+
+		if (!CurrentRoom.IsLitFor(this))
+		{
+			message = "It is pitch dark. You cannot see any target to attack.";
+			return false;
+		}
+
+		Enemy? enemy = CurrentRoom.FindEnemy(enemyName);
+
+		if (enemy is null)
+		{
+			message = $"There is no {enemyName} to attack here.";
+			return false;
+		}
+
+		enemy.TakeDamage(AttackPower);
+
+		if (!enemy.IsAlive)
+		{
+			message = $"You strike the {enemy.Name} for {AttackPower} damage and defeat it!";
+			return true;
+		}
+
+		TakeDamage(enemy.AttackPower);
+
+		if (!IsAlive)
+		{
+			message = $"You strike the {enemy.Name} for {AttackPower} damage ({enemy.Health}/{enemy.MaxHealth} HP left). The {enemy.Name} counterattacks for {enemy.AttackPower} damage. You have been slain! Game over.";
+			return true;
+		}
+
+		message = $"You strike the {enemy.Name} for {AttackPower} damage ({enemy.Health}/{enemy.MaxHealth} HP left). The {enemy.Name} counterattacks for {enemy.AttackPower} damage ({Health}/{MaxHealth} HP left).";
+		return true;
+	}
+
 	public bool TryTake(string itemName, out string message)
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot take items because you have been eaten by a grue.";
+			message = "You cannot take items because you are dead.";
 			return false;
 		}
 
@@ -210,7 +252,7 @@ public class Player
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot drop items because you have been eaten by a grue.";
+			message = "You cannot drop items because you are dead.";
 			return false;
 		}
 
@@ -234,7 +276,7 @@ public class Player
 	{
 		if (!IsAlive)
 		{
-			message = "You cannot use items because you have been eaten by a grue.";
+			message = "You cannot use items because you are dead.";
 			return false;
 		}
 
