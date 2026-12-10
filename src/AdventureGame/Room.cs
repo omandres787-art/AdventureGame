@@ -29,6 +29,23 @@ public class Room
 		HasGrue = hasGrue;
 	}
 
+	public bool IsLitFor(Player player)
+	{
+		ArgumentNullException.ThrowIfNull(player);
+
+		if (!IsDark)
+		{
+			return true;
+		}
+
+		return HasLitLamp() || (ReferenceEquals(player.CurrentRoom, this) && player.HasLitLamp());
+	}
+
+	private bool HasLitLamp()
+	{
+		return _items.Exists(item => item is Lamp lamp && lamp.IsLit);
+	}
+
 	public Room? GetNeighbor(string direction)
 	{
 		return direction switch
