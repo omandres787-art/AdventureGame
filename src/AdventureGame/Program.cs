@@ -17,6 +17,7 @@ public class Program
     public const string ATTACK = "ATTACK";
     public const string EQUIP = "EQUIP";
     public const string USE = "USE";
+    public const string OPEN = "OPEN";
 
     public static IReadOnlyList<ICommand> CreateCommands()
     {
@@ -34,6 +35,7 @@ public class Program
             new AttackCommand(),
             new EquipCommand(),
             new UseCommand(),
+            new OpenCommand(),
             new QuitCommand()
         };
     }
@@ -85,7 +87,13 @@ public class Program
         Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
         Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
         Key ironKey = new Key("Iron Key", "A heavy iron key stamped with a vault crest.", "VAULT-KEY");
-        Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
+        Key chestKey = new Key("Chest Key", "A slender golden key engraved with a sunburst.", "CHEST-KEY");
+        Item crownOfDawn = new Item("Crown of Dawn", "An ancient golden crown set with a radiant sunstone.");
+        TreasureChest reliquaryChest = new TreasureChest(
+            "Reliquary Chest",
+            "An iron-bound chest resting on a stone pedestal.",
+            requiredKeyId: "CHEST-KEY",
+            reward: crownOfDawn);
         Weapon steelSword = new Weapon("Steel Sword", "A balanced steel blade forged for close combat.", bonusDamage: 4);
         Potion healingPotion = new Potion("Healing Potion", "A glass vial filled with glowing crimson draught.", healAmount: 10);
 
@@ -93,15 +101,16 @@ public class Program
         gallery.PlaceItem(oldCoin);
         gallery.PlaceItem(copperRing);
         archive.PlaceItem(ironKey);
-        vault.PlaceItem(brassToken);
+        vault.PlaceItem(reliquaryChest);
         armory.PlaceItem(steelSword);
         armory.PlaceItem(healingPotion);
+        armory.PlaceItem(chestKey);
 
         Player player = new Player(entrance);
         IReadOnlyList<ICommand> commands = CreateCommands();
 
-        Console.WriteLine("Adventure Game — Equipment & Consumables Lab");
-        Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {QUIT}.");
+        Console.WriteLine("Adventure Game — Capstone Dungeon");
+        Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, {QUIT}.");
 
         ShowRoom(player);
 
@@ -113,7 +122,7 @@ public class Program
 
             if (normalized.Length == 0)
             {
-                Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, or {QUIT}.");
+                Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, or {QUIT}.");
                 continue;
             }
 
@@ -122,7 +131,7 @@ public class Program
 
             if (command is null)
             {
-                Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, or {QUIT}.");
+                Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, or {QUIT}.");
                 continue;
             }
 

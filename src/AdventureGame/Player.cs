@@ -7,6 +7,7 @@ public class Player : Actor
 	public Room CurrentRoom { get; private set; }
 	public Room? PreviousRoom { get; private set; }
 	public Weapon? EquippedWeapon { get; private set; }
+	public bool HasWon { get; private set; }
 	public int TotalAttackPower => AttackPower + (EquippedWeapon?.BonusDamage ?? 0);
 
 	private readonly List<Item> _inventory = new List<Item>();
@@ -305,6 +306,52 @@ public class Player : Actor
 		return true;
 	}
 
+    public bool TryOpenContainer(string containerName, out string message)
+    {
+        if (!IsAlive)
+        {
+            message = "You cannot open containers because you are dead.";
+            return false;
+        }
+
+        if (!CurrentRoom.IsLitFor(this))
+        {
+            message = "It is pitch dark. You cannot see anything to open.";
+            return false;
+        }
+
+        Item? item = CurrentRoom.FindItem(containerName)
+            ?? _inventory.Find(i => string.Equals(i.Name, containerName, StringComparison.OrdinalIgnoreCase));
+
+        if (item is null)
+        {
+            message = $"There is no {containerName} here.";
+            return false;
+        }
+
+        if (item is not TreasureChest chest)
+        {
+            message = $"The {item.Name} cannot be opened.";
+            return false;
+        }
+
+        if (!chest.TryOpen(_inventory, out Item? reward, out message))
+        {
+            return false;
+        }
+
+        if (reward is not null)
+        {
+            _inventory.Add(reward);
+            if (string.Equals(reward.Name, "Crown of Dawn", StringComparison.OrdinalIgnoreCase))
+            {
+                HasWon = true;
+            }
+        }
+
+        return true;
+    }
+
 	public bool TryTake(string itemName, out string message)
 	{
 		if (!IsAlive)
@@ -425,12 +472,13 @@ public class Player : Actor
 				return false;
 			}
 
-			if (roomItem is Lamp roomLamp)
-			{
-				lamp = roomLamp;
-				message = string.Empty;
-				return true;
-			}
+            if (roomItem is Lamp roomLamp)
+            {
+                lamp = roomLamp;
+                message = string.Empty;
+                return true;
+            }
+
             lamp = null;
             message = $"The {roomItem.Name} cannot be turned on or off.";
             return false;
