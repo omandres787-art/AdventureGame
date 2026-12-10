@@ -23,12 +23,12 @@ public class CommandTests
     {
         IReadOnlyList<ICommand> commands = Program.CreateCommands();
 
-        Assert.Equal(14, commands.Count);
+        Assert.Equal(15, commands.Count);
         Assert.Equal(
-            new[] { Program.GO, Program.LOOK, Program.TAKE, Program.DROP, Program.INVENTORY, Program.TURN_ON, Program.TURN_OFF, Program.UNLOCK, Program.PULL, Program.ATTACK, Program.EQUIP, Program.USE, Program.OPEN, Program.QUIT },
+            new[] { Program.GO, Program.LOOK, Program.TAKE, Program.DROP, Program.INVENTORY, Program.TURN_ON, Program.TURN_OFF, Program.UNLOCK, Program.PULL, Program.ATTACK, Program.EQUIP, Program.USE, Program.OPEN, Program.MAP, Program.QUIT },
             commands.Select(command => command.Name));
         Assert.Same(commands[0], Program.FindCommand(commands, Program.GO));
-        Assert.Same(commands[13], Program.FindCommand(commands, Program.QUIT));
+        Assert.Same(commands[14], Program.FindCommand(commands, Program.QUIT));
         Assert.Null(Program.FindCommand(commands, "DANCE"));
     }
 

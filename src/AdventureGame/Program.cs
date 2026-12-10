@@ -18,6 +18,7 @@ public class Program
     public const string EQUIP = "EQUIP";
     public const string USE = "USE";
     public const string OPEN = "OPEN";
+	public const string MAP = "MAP";
 
     public static IReadOnlyList<ICommand> CreateCommands()
     {
@@ -36,6 +37,7 @@ public class Program
             new EquipCommand(),
             new UseCommand(),
             new OpenCommand(),
+			new MapCommand(),
             new QuitCommand()
         };
     }
@@ -110,7 +112,7 @@ public class Program
         IReadOnlyList<ICommand> commands = CreateCommands();
 
         Console.WriteLine("Adventure Game — Capstone Dungeon");
-        Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, {QUIT}.");
+        Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, {MAP}, {QUIT}.");
 
         ShowRoom(player);
 
@@ -122,7 +124,7 @@ public class Program
 
             if (normalized.Length == 0)
             {
-                Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, or {QUIT}.");
+                Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, {MAP}, or {QUIT}.");
                 continue;
             }
 
@@ -131,7 +133,7 @@ public class Program
 
             if (command is null)
             {
-                Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, or {QUIT}.");
+                Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {UNLOCK} <direction>, {PULL} <lever name>, {ATTACK} <enemy name>, {EQUIP} <weapon name>, {USE} <item name>, {OPEN} <container name>, {MAP}, or {QUIT}.");
                 continue;
             }
 
@@ -244,5 +246,28 @@ public class Program
 
             Console.WriteLine($"  - {item.Name}: {item.Description}");
         }
+    }
+
+    public static void ShowMap(Player player)
+    {
+        string Label(Room? room)
+        {
+            if (room is null) return "????????";
+            if (!player.VisitedRooms.Contains(room)) return "????????";
+            return ReferenceEquals(player.CurrentRoom, room) ? $"[{room.Name}]" : room.Name;
+        }
+
+        Room? entrance = player.VisitedRooms.FirstOrDefault(r => r.Name == "Entrance");
+        Room? gallery = entrance?.East ?? player.VisitedRooms.FirstOrDefault(r => r.Name == "Gallery");
+        Room? archive = gallery?.North ?? player.VisitedRooms.FirstOrDefault(r => r.Name == "Archive");
+        Room? vault = archive?.East ?? player.VisitedRooms.FirstOrDefault(r => r.Name == "Vault");
+        Room? armory = gallery?.South ?? player.VisitedRooms.FirstOrDefault(r => r.Name == "Armory");
+
+        Console.WriteLine("=== Dungeon Map ([Room] = Current Location) ===");
+        Console.WriteLine($"                {Label(archive),-14} --- {Label(vault)}");
+        Console.WriteLine("                      |");
+        Console.WriteLine($"  {Label(entrance),-12} --- {Label(gallery)}");
+        Console.WriteLine("                      |");
+        Console.WriteLine($"                {Label(armory)}");
     }
 }

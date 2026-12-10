@@ -11,13 +11,16 @@ public class Player : Actor
 	public int TotalAttackPower => AttackPower + (EquippedWeapon?.BonusDamage ?? 0);
 
 	private readonly List<Item> _inventory = new List<Item>();
+	private readonly HashSet<Room> _visitedRooms = new HashSet<Room>();
 
 	public IReadOnlyList<Item> Inventory => _inventory.AsReadOnly();
+	public IReadOnlyCollection<Room> VisitedRooms => _visitedRooms;
 
 	public Player(Room startingRoom, int maxHealth = 20, int attackPower = 5)
 		: base("Hero", maxHealth, attackPower)
 	{
 		CurrentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
+		_visitedRooms.Add(CurrentRoom);
 	}
 
 	public void Heal(int amount)
@@ -94,6 +97,7 @@ public class Player : Actor
 
 		PreviousRoom = CurrentRoom;
 		CurrentRoom = destination;
+		_visitedRooms.Add(CurrentRoom);
 		message = $"You move {direction} to {CurrentRoom.Name}.";
 		return true;
 	}
