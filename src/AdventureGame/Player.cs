@@ -17,17 +17,22 @@ public class Player
 		CurrentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
 	}
 
+	public bool HasLitLamp()
+	{
+		return _inventory.Exists(item => item is Lamp lamp && lamp.IsLit);
+	}
+
 	public bool CanRetreatInDarkness(Room destination)
 	{
-		return CurrentRoom.IsDark
+		return !CurrentRoom.IsLitFor(this)
 			&& PreviousRoom is not null
 			&& ReferenceEquals(destination, PreviousRoom)
-			&& !destination.IsDark;
+			&& destination.IsLitFor(this);
 	}
 
 	public bool CheckGrue(out string message)
 	{
-		if (CurrentRoom.IsDark && CurrentRoom.HasGrue)
+		if (!CurrentRoom.IsLitFor(this) && CurrentRoom.HasGrue)
 		{
 			IsAlive = false;
 			message = "You have been eaten by a grue! Game over.";
@@ -60,7 +65,7 @@ public class Player
 			return false;
 		}
 
-		if (CurrentRoom.IsDark && !CanRetreatInDarkness(destination))
+		if (!CurrentRoom.IsLitFor(this) && !CanRetreatInDarkness(destination))
 		{
 			message = "It is pitch dark. You cannot find an exit in that direction.";
 			return false;
@@ -80,7 +85,7 @@ public class Player
 			return false;
 		}
 
-		if (CurrentRoom.IsDark)
+		if (!CurrentRoom.IsLitFor(this))
 		{
 			message = "It is pitch dark. You cannot see anything to take.";
 			return false;
@@ -122,5 +127,84 @@ public class Player
 		_inventory.RemoveAt(matchIndex);
 		message = $"You drop the {item.Name}.";
 		return true;
+	}
+
+	public bool TryTurnOnLamp(string itemName, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot use items because you have been eaten by a grue.";
+			return false;
+		}
+
+		if (!TryFindLamp(itemName, out Lamp? lamp, out message))
+		{
+			return false;
+		}
+
+		return lamp!.TurnOn(out message);
+	}
+
+	public bool TryTurnOffLamp(string itemName, out string message)
+	{
+		if (!IsAlive)
+		{
+			message = "You cannot use items because you have been eaten by a grue.";
+			return false;
+		}
+
+		if (!TryFindLamp(itemName, out Lamp? lamp, out message))
+		{
+			return false;
+		}
+
+		return lamp!.TurnOff(out message);
+	}
+
+	private bool TryFindLamp(string itemName, out Lamp? lamp, out string message)
+	{
+		Item? carriedItem = _inventory.Find(item =>
+			string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+
+		if (carriedItem is not null)
+		{
+			if (carriedItem is Lamp carriedLamp)
+			{
+				lamp = carriedLamp;
+				message = string.Empty;
+				return true;
+			}
+
+			lamp = null;
+			message = $"The {carriedItem.Name} cannot be turned on or off.";
+			return false;
+		}
+
+		Item? roomItem = CurrentRoom.FindItem(itemName);
+
+		if (roomItem is not null)
+		{
+			if (!CurrentRoom.IsLitFor(this))
+			{
+				lamp = null;
+				message = "It is pitch dark. You cannot see anything to use.";
+				return false;
+			}
+
+			if (roomItem is Lamp roomLamp)
+			{
+				lamp = roomLamp;
+				message = string.Empty;
+				return true;
+			}
+
+			lamp = null;
+			message = $"The {roomItem.Name} cannot be turned on or off.";
+			return false;
+		}
+
+		lamp = null;
+		message = $"There is no {itemName} here or in your inventory.";
+		return false;
 	}
 }

@@ -22,7 +22,7 @@ public class GoCommand : ICommand
 
 		if (moved)
 		{
-			Program.ShowRoom(player.CurrentRoom);
+			Program.ShowRoom(player);
 
 			if (player.CheckGrue(out string grueMessage))
 			{

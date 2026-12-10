@@ -14,7 +14,7 @@ public class LookCommand : ICommand
 			return false;
 		}
 
-		Program.ShowRoom(player.CurrentRoom);
+		Program.ShowRoom(player);
 		return true;
 	}
 }

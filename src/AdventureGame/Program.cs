@@ -10,6 +10,8 @@ public class Program
 	public const string TAKE = "TAKE";
 	public const string DROP = "DROP";
 	public const string INVENTORY = "INVENTORY";
+	public const string TURN_ON = "TURN_ON";
+	public const string TURN_OFF = "TURN_OFF";
 
 	public static IReadOnlyList<ICommand> CreateCommands()
 	{
@@ -20,6 +22,8 @@ public class Program
 			new TakeCommand(),
 			new DropCommand(),
 			new InventoryCommand(),
+			new TurnOnCommand(),
+			new TurnOffCommand(),
 			new QuitCommand()
 		};
 	}
@@ -50,10 +54,12 @@ public class Program
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
 
+		Lamp brassLamp = new Lamp("Brass Lamp", "A small brass oil lamp with a glass chimney.");
 		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
 		Item copperRing = new Item("Copper Ring", "A small ring with a dull copper finish.");
 		Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
 
+		entrance.PlaceItem(brassLamp);
 		gallery.PlaceItem(oldCoin);
 		gallery.PlaceItem(copperRing);
 		archive.PlaceItem(brassToken);
@@ -61,10 +67,10 @@ public class Program
 		Player player = new Player(entrance);
 		IReadOnlyList<ICommand> commands = CreateCommands();
 
-		Console.WriteLine("Adventure Game — Command Refactoring Lab");
-		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
+		Console.WriteLine("Adventure Game — Lamp Lab");
+		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, {QUIT}.");
 
-		ShowRoom(player.CurrentRoom);
+		ShowRoom(player);
 
 		while (true)
 		{
@@ -74,7 +80,7 @@ public class Program
 
 			if (normalized.Length == 0)
 			{
-				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
+				Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, or {QUIT}.");
 				continue;
 			}
 
@@ -83,7 +89,7 @@ public class Program
 
 			if (command is null)
 			{
-				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, or {QUIT}.");
+				Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {TURN_ON} <item name>, {TURN_OFF} <item name>, or {QUIT}.");
 				continue;
 			}
 
@@ -101,9 +107,16 @@ public class Program
 		return input?.Trim().ToUpperInvariant() ?? QUIT;
 	}
 
-	public static void ShowRoom(Room room)
+	public static void ShowRoom(Player player)
 	{
-		if (room.IsDark)
+		ShowRoom(player.CurrentRoom, player);
+	}
+
+	public static void ShowRoom(Room room, Player? player = null)
+	{
+		bool isLit = player is null ? !room.IsDark : room.IsLitFor(player);
+
+		if (!isLit)
 		{
 			Console.WriteLine($"{room.Name}: It is pitch dark. You are likely to be eaten by a grue.");
 			return;
@@ -137,6 +150,13 @@ public class Program
 
 		foreach (Item item in player.Inventory)
 		{
+			if (item is Lamp lamp)
+			{
+				string lampState = lamp.IsLit ? "lit" : "unlit";
+				Console.WriteLine($"  - {item.Name} ({lampState}): {item.Description}");
+				continue;
+			}
+
 			Console.WriteLine($"  - {item.Name}: {item.Description}");
 		}
 	}
